@@ -100,3 +100,17 @@ def test_repeated_amazon_marker(tmp_path):
     assert len(report(path).records) == 1
     path.write_text(text + "<p>Order #</p>")
     assert report(path).coverage == "failed"
+
+
+def test_amazon_duplicate_details(tmp_path):
+    path = tmp_path / "order.html"
+    header = "<!-- Date: Thu, 01 Jan 2026 10:00:00 +0530 | Subject: Example -->"
+    detail = ("<p>Order #</p><p>123-1234567-1234567</p><p>Sample</p>"
+              "<p>Quantity: 1</p><p>₹10.00</p><p>Total</p><p>₹10.00</p>")
+    report = parser("amazon_email").parse_with_report
+    path.write_text(header + detail * 2)
+    assert len(report(path).records) == 1
+    for changed in (detail.replace("10.00", "11.00"), detail.replace("Sample", "Different")):
+        path.write_text(header + detail + changed)
+        result = report(path)
+        assert result.coverage == "failed" and not result.records
