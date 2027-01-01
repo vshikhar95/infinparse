@@ -206,7 +206,7 @@ def link_memos(rows, memos):
         return [
             i
             for i in m.candidates
-            if RATE_BAND.get(m.fx_currency, (1, 0))[0] <= rate(m, i) <= RATE_BAND[m.fx_currency][1]
+            if m.fx_currency in RATE_BAND and RATE_BAND[m.fx_currency][0] <= rate(m, i) <= RATE_BAND[m.fx_currency][1]
         ]
 
     pass1 = [band(m) if m.fx_amount and m.fx_currency else [] for m in memos]

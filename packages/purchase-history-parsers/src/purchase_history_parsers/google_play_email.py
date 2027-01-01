@@ -1,12 +1,10 @@
 """Google Play 'Your Google Play Order Receipt from <date>' email (the issuer, body saved as html).
 
-One Purchase per email. The order-history export has no order numbers, so its order_id is a hash of date|title|amount;
-this parser builds the same hash (dates in IST) so an email and an export row for the same order merge. The email's
-GPA/GPAS/SOP number is store_ref. Typed: item (app, developer, recurring_price, renews_on), additive "Tax:" line, payment
+One Purchase per email. The printed receipt number identifies the order. Matching to order-history
+exports needs review since identical purchases can occur on the same day. Typed: item (app, developer, recurring_price, renews_on), additive "Tax:" line, payment
 method as printed, aware placed_at. "(Includes GST of ...)" is stored separately in included_tax. Trials (0.00) are kept, like the export. The first item names the order; Total is the amount.
 identity() reads the "Your account:" line (the receiving e-mail address). Fixture-verified only: no real receipt files."""
 
-import hashlib
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -50,18 +48,15 @@ def parse(path) -> list[Purchase]:
     if not price:
         raise ValueError("Google Play receipt has no item price")
     # one item per receipt; later prices in the item block are promo/discount lines (Total is what was charged)
-    # the export shows the bare title: drop "(by developer)" and the "(app name)" the receipt adds
-    # a title with no app-name group loses its own last "(...)"; list it as an exception if one turns up
     printed = head[1][: price.start()].strip()
     dev = re.search(r"\s*\(by ([^()]*)\)$", printed)
     no_dev = printed[: dev.start()] if dev else printed
-    app = re.search(r"\s*\(([^()]*)\)$", no_dev)
+    app = re.search(r"\s*\(App:\s*([^()]+)\)$", no_dev, re.IGNORECASE)
     title = no_dev[: app.start()] if app else no_dev
     amount = _amt(total)
     day, fmt = _day(when[1])
     dtfmt = fmt + " %I:%M:%S%p"
     d = ist_date(day, when[2].replace(" ", ""), when[3].upper(), dtfmt)
-    key = f"{d}|{title}|{amount.to_eng_string()}|1"  # the export's key, first occurrence
     unit = _amt(price)
     renew = re.search(r"Auto[- ]renews on:?\s*(" + DAY + ")", text, re.IGNORECASE)
     rday, rfmt = _day(renew[1]) if renew else (None, None)
@@ -90,7 +85,7 @@ def parse(path) -> list[Purchase]:
         Purchase(
             included_tax=_amt(included) if included else None,
             store="google_play",
-            order_id=hashlib.sha1(key.encode()).hexdigest()[:16],
+            order_id=order[1],
             store_ref=order[1],
             date=d,
             placed_at=aware(day, when[2].replace(" ", ""), when[3].upper(), dtfmt),

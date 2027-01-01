@@ -261,7 +261,13 @@ def _read(path) -> Bundle:
             if name not in SPECS:  # Beneficiaries, README ...
                 continue
             cls, spec = SPECS[name]
-            for r in csv.DictReader(io.TextIOWrapper(z.open(info), "utf-8-sig")):
+            reader = csv.DictReader(io.TextIOWrapper(z.open(info), "utf-8-sig"), strict=True)
+            header = reader.fieldnames
+            if not header or any(not col.strip() for col in header) or len(set(header)) != len(header):
+                raise ValueError("invalid subscription CSV header")
+            for r in reader:
+                if None in r or None in r.values():
+                    raise ValueError("invalid subscription CSV row")
                 got[BUNDLE_FIELD[name]].append(cls(**{f: conv(r[col]) for col, f, conv in spec}))
     if not any(got.values()):
         raise ValueError("no supported subscription data")

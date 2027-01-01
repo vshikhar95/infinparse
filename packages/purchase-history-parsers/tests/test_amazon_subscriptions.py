@@ -186,3 +186,12 @@ def test_unknown_member_is_reported_without_member_name(tmp_path):
     result = az.parse_with_report(path)
     assert result.coverage == "warning" and list(result.records) == az.parse(path)
     assert result.issues[0].member == 4 and "Beneficiaries" not in repr(result)
+
+
+@pytest.mark.parametrize("data", ["Price,Price\n1,2", "Price,\n1,2", "Price\n1,2", "Price,Date\n1"])
+def test_bad_csv(tmp_path, data):
+    path = tmp_path / "test.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("Digital.Subscriptions.1/Subscriptions.csv", data)
+    with pytest.raises(ValueError, match="invalid subscription CSV"):
+        az.subscriptions(path)

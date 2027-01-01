@@ -80,6 +80,10 @@ def test_capture_coverage_and_failures(tmp_path):
         assert blinkit.parse_with_report(path).coverage == "failed"
         with pytest.raises(ValueError):
             blinkit.parse(path)
+    widgets = [{"type": "text", "extra": 0, "fields": {"title": "Order placed", "subtitle2": value}}
+               for value in ("1 Mar 2024", "2 Mar 2024")]
+    path.write_text(json.dumps(dict(doc, orders=[dict(order, widgets=order["widgets"] + widgets)])))
+    assert blinkit.parse_with_report(path).issues[0].code == "conflicting_values"
     order["widgets"][1]["fields"]["right_header"] = "₹160"
     path.write_text(json.dumps(doc))
     result = blinkit.parse_with_report(path)

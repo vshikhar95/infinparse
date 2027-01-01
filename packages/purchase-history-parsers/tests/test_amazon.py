@@ -153,3 +153,17 @@ def test_refund_without_an_amount_is_unknown(tmp_path):
         "Website": "Amazon.in",
     }
     assert amazon.parse(_zip(tmp_path, [], [refund]))[0].amount is None
+
+
+def test_incomplete_total(tmp_path):
+    p = _zip(tmp_path, [o("A1", 5, "Kettle", "100"), o("A1", 5, "Mug", "Not Available")], [])
+    [row] = amazon.parse(p)
+    assert row.amount is None and row.items[0].reported_total == 100
+
+
+def test_digital_mixed_currency():
+    import pytest
+
+    rows = [{"Order ID": "A", "Order Status": "SUCCESS", "Price Currency Code": c} for c in ("USD", "INR")]
+    with pytest.raises(ValueError, match="mixed digital"):
+        amazon._digital(rows)
