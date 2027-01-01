@@ -7,7 +7,7 @@ Steam store purchases, refunds and Community Market activity. Parser `steam` (`p
 <https://store.steampowered.com/>. Account details → Store & Purchase History → View purchase history.
 
 ## How the file arrives
-Run the exporter [`exporters/steam.user.js`](../../exporters/steam.user.js) on the purchase-history page while logged
+Run the exporter [`collectors/browser/steam.user.js`](../../../../collectors/browser/steam.user.js) on the purchase-history page while logged
 in (as a Tampermonkey/Violentmonkey userscript, or pasted into the browser console). It clicks "Load more" until the
 whole history shows, then saves only the history rows as `steam-purchase-history.PERSONAL.html`. Saving the page by hand after loading everything
 works too.
@@ -19,11 +19,15 @@ The full history page.
 None.
 
 ## What you get
-`list[Purchase]`: `kind` is `purchase`, `refund` (negative amount), `market` (negative when an item was sold into
-the wallet) or `other`. `charged` is the part paid by card when the wallet covered the rest, and 0 when the wallet
-paid everything. A purchase and its refund share Steam's transaction id, so `order_id` is `<transid>:<kind>`. Market
-rows have no id, so theirs is a hash of the row text, which stays stable when the page is re-saved.
+
+The history includes purchases, refunds and market entries. Keys may be generated from row text. Wallet movements, discounts and split payments are separate. A bare dollar sign does not identify a currency.
+
+- **Adjustment** — `amount`, `kind`
+- **Identity** — `customer_id`, `holder_name`
+- **Item** — `name`
+- **Payment** — `amount`, `card_brand`, `card_suffix`, `is_store_credit`, `method`
+- **Purchase** — `adjustments`, `amount`, `currency`, `date`, `discount_pct`, `is_gift`, `items`, `kind`, `list_total`, `order_id`, `payments`, `status`, `store`, `store_ref`, `store_type`, `subtotal`, `wallet_balance`, `wallet_change`
 
 ## Assumptions and quirks
-- Currency is INR when amounts show `₹`, USD for `$`, otherwise the trailing code.
-- Dates use the English format `5 Oct, 2026`.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

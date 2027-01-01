@@ -7,12 +7,11 @@ Blinkit grocery orders. Parser `blinkit` (`purchase_history_parsers.blinkit`), n
 <https://blinkit.com/>. Your orders are listed under Account → My Orders.
 
 ## How the file arrives
-Blinkit has no export button. Run the exporter [`exporters/blinkit.user.js`](../../exporters/blinkit.user.js) on
+Blinkit has no export button. Run the exporter [`collectors/browser/blinkit.user.js`](../../../../collectors/browser/blinkit.user.js) on
 `blinkit.com/account/orders` while logged in (as a userscript, or pasted into the browser console). Click the "Export
 orders" button it adds: Chrome drops downloads that a user click didn't trigger. It reads your orders from Blinkit's
 own endpoints in your session, one call every ~1.5 s to stay under the rate limit, so a few hundred orders take about
-10 minutes. It downloads `blinkit-orders.PERSONAL.json`. Address, phone and name are never read, and card digits are
-stripped from the payment method.
+10 minutes. It downloads `blinkit-orders.PERSONAL.json`. Contact widgets are excluded. Payment text is limited to known methods.
 
 ## What to pick
 All orders.
@@ -21,12 +20,15 @@ All orders.
 None.
 
 ## What you get
-`list[Purchase]`: `amount` is the order's bill total (fees, tips and donation included, coupons deducted). `kind` is
-`purchase` for delivered orders with a total and `other` otherwise (`raw_type` is the order status, for example
-`CANCELLED`). `items` lists names, with ` ×N` when more than one was bought. `payment` is `Card`, `UPI` and so on,
-never digits.
+
+cart_id → store_ref. Item price is a line total. Payment method, card suffix if available and invoice bill labels stay distinct. Missing prices, totals, quantities and dates remain unknown. The exporter omits personal contact details and card digits. Date text is retained for relative dates.
+
+- **Item** — `line_total`, `list_price`, `name`, `quantity`
+- **Payment** — `card_brand`, `card_suffix`, `method`
+- **Purchase** — `amount`, `bill`, `currency`, `date`, `items`, `kind`, `order_id`, `payments`, `printed_date`, `status`, `store`, `store_ref`, `store_type`
 
 ## Assumptions and quirks
-- INR only.
-- Orders without a date are skipped; orders without a total are kept as `other` with amount 0.
-- The exporter calls Blinkit's undocumented page endpoints, so a site change can break it.
+
+Use the v2 collector with purchase-history-parsers 0.2.0rc2 or newer. Update the parser first. The previous array format remains readable and reports unassessed coverage. Reinstall the browser script from its new location. Existing downloads need no conversion.
+
+The collector retains display text for prices, quantities and dates. The offline reader interprets it. A yearless or relative date stays unresolved. Use `blinkit.parse_with_report(path)` to get records, coverage and all issues. Locations count from one, with zero meaning the finding applies more broadly. `parse(path)` warns for partial coverage and raises on a blocked batch. See the [capture contract](../../../../collectors/README.md).

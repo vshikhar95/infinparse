@@ -26,8 +26,8 @@ function toRecord(order, id) {
     product: order.product?.human_name ?? "",
     category: order.product?.category ?? "",
     items: (order.subproducts ?? []).map((s) => s.human_name),
-    is_giftee: Boolean(order.is_giftee),
-    claimed: Boolean(order.claimed),
+    is_giftee: order.is_giftee ?? null,
+    claimed: order.claimed ?? null,
   };
 }
 

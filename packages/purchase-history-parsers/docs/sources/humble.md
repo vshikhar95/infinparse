@@ -7,7 +7,7 @@ Humble Bundle bundles, store orders and Humble Choice. Parser `humble` (`purchas
 <https://www.humblebundle.com/>. Your orders are listed under your account's Purchases page.
 
 ## How the file arrives
-Humble has no export button. Run the exporter [`exporters/humble.user.js`](../../exporters/humble.user.js) on your
+Humble has no export button. Run the exporter [`collectors/browser/humble.user.js`](../../../../collectors/browser/humble.user.js) on your
 Purchases page while logged in (as a userscript, or pasted into the browser console). It reads your orders from
 Humble's own order endpoints in your session and downloads `humble-orders.PERSONAL.json`. Each order's gamekey (which unlocks
 its games) is replaced by a hash, so the file holds no keys.
@@ -19,8 +19,12 @@ All orders.
 None.
 
 ## What you get
-`list[Purchase]`: `kind` is `purchase` when money was spent and `other` for free or gifted orders (`raw_type` is
-`"gift received"` for gifts). `items` is the bundle name followed by its games.
+
+The exporter hashes game keys. The raw timestamp remains in printed_date. Keep bundle title, item names, gift and claimed flags separate. Amount and currency can be absent. Never export product keys.
+
+- **Item** — `name`
+- **Purchase** — `amount`, `claimed`, `currency`, `date`, `is_gift`, `items`, `kind`, `order_id`, `printed_date`, `status`, `store`, `store_type`, `subtotal`, `title`
 
 ## Assumptions and quirks
-- Older orders are in USD and newer ones may be INR; freebies can have no currency, which is kept as empty.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

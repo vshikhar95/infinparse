@@ -5,8 +5,8 @@ description = "Parse store purchase histories (Steam, Google Play, Humble Bundle
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
-dependencies = ["beautifulsoup4>=4.12"]
+requires-python = ">=3.11.5"
+dependencies = ["pydantic>=2.10,<3", "beautifulsoup4>=4.12", "soupsieve>=4.0"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",

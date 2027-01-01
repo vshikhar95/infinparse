@@ -16,17 +16,12 @@ One receipt per deposit, for open and closed deposits alike.
 Some receipts are protected, with the convention stated in the email. Decrypt first if needed.
 
 ## What you get
-`parse(path) -> list[Holding]`: one holding per deposit, as the receipt states it: dated at the deposit date, valued at
-the deposit amount, `account` = the deposit number, `matures` = the maturity date, `nominee` = the nominee as printed
-(`"NA"` when the receipt says none). The name carries the rate and the
-maturity amount. Whether a deposit has matured, and what it is worth today, is your judgement.
 
-Optional: `deposits(path) -> list[Deposit]`, the receipt's terms as printed: deposit number, deposit date and amount,
-rate (% p.a.), tenure in months, maturity date and amount, scheme (`"Cumulative"`), interest payout
-(`"Payable on Maturity"`, read from the `Interest Frequency : <payout>` line; `""` if absent) and nominee. The terms are checked against each other: maturity after
-the deposit date, the maturity date within 3 days of the deposit date plus the printed tenure, and a cumulative scheme paying out more than
-was deposited. A failure raises `ValueError` naming the file and field. `parse()` is unaffected.
+parse() returns deposit terms. A missing issuer or payout stays unknown. Nominee presence distinguishes explicit absence from a missing label. Check maturity, term and rate consistency. No current valuation.
+
+- **Deposit** — `amount`, `cumulative`, `currency`, `deposit_no`, `deposited`, `issuer`, `matures`, `maturity_amount`, `nominee_present`, `nominees`, `payout`, `rate`, `renewed_from`, `scheme`, `tenure_months`, `yield_rate`
+- **Identity** — `account_number`, `address`, `customer_id`, `email`, `holder_name`, `pan`, `phone`
 
 ## Assumptions and quirks
-- Dates are `dd-mm-yyyy`; amounts are INR.
-- Missing deposit number, dates or amount raises `ValueError`.
+
+Labelled fields can include maturity_instructions, payout_ifsc, branch, guardian_name and identity fields birth_date, senior_citizen and residency.

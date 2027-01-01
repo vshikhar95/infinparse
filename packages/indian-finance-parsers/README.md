@@ -33,10 +33,10 @@ The `decrypt` extra is needed only to open password-protected files; the parser 
 ## Install and use
 
 ```bash
-pip install "indian-finance-parsers[all]"
+pip install "./packages/indian-finance-parsers[all]"
 ```
 
-The base install needs only `pdfplumber`. The extras are `excel` (pandas, xlrd, openpyxl), `cas` (casparser),
+The base install uses Pydantic, Beautiful Soup and pdfplumber. The extras are `excel` (pandas, xlrd, openpyxl), `cas` (casparser),
 `decrypt` (pikepdf, msoffcrypto-tool) and `all`.
 
 ```python
@@ -60,94 +60,23 @@ and `order_by_balance(rows)` (re-orders same-day rows a bank printed out of orde
 To see a file's structure without seeing its contents: `python -m indian_finance_parsers.peek FILE` (needs the
 `excel` extra).
 
-## Models
+## Typed extraction
 
-All in `indian_finance_parsers.models`. Amounts are `Decimal`.
+Breaking candidate. Install both packages independently from a local checkout with Python 3.11.5 or later. Use keyword arguments when constructing records. Amounts use Decimal and identity is private. A blank is different from a reported zero. Call identity(path) only when needed and supported. Never log the records, validation details, source filenames or exceptions. The public record representation hides values. Explicit serialization still exposes them.
 
-**`Txn`** (statement row)
+Use inspect_file(adapter.parse, path, expected=12) with an independent count of returned records. Omit expected when there is no independent count. The result contains counts and a status only. A count match does not establish field completeness. The reader runs again when you call parse(). Rewind in-memory streams between calls.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `date` | `date` | posting date |
-| `amount` | `Decimal` | + money into the account, − money out |
-| `description` | `str` | narration as printed |
-| `balance_after` | `Decimal \| None` | running balance, where the statement prints one (banks, not cards) |
-| `notes` | `str` | extra context, for example which add-on card made a charge |
-| `ref` | `str` | the bank's own reference for the row as printed (SBI ref/cheque no, ICICI cheque number, ICICI card SerNo); `""` if the row has none |
+Txn uses narration, serial_no, ref, card_mask, reward_points and foreign fields instead of notes. The description property preserves the narration used in posting IDs. Use statement() for typed headers. Deposit parsers return Deposit directly. Do not treat alerts as posted amounts, trust filename hints for ownership, or invent a holding date. Make account currency policy explicit in the loader.
 
-**`Holding`** (portfolio snapshot row)
+## Additional formats
 
-| Field | Type | Meaning |
-|---|---|---|
-| `as_of` | `date` | valuation date |
-| `source` | `str` | `cas`, `zerodha`, `ppf`, `sgb`, `shriram`, `bajaj` |
-| `account` | `str` | identifier the file prints (folio, client id, bond or deposit number), or `""` |
-| `name`, `isin` | `str` | instrument |
-| `units`, `price`, `value` | `Decimal` | quantity, unit price, units × price |
-| `matures` | `date \| None` | maturity date, for deposits and bonds |
-| `cost` | `Decimal \| None` | amount invested in the units held, as the document states it (CAS cost value; Zerodha average price × units); `None` if it doesn't say |
-| `nominee` | `str` | nominee names as printed (`; `-joined); `"NA"` if the document says none, `""` if it doesn't say |
-
-Whose holding it is (yours, joint, someone else's) isn't in any of these files, so it isn't a field. Subclass `Holding` in
-your own code if you track it.
-
-**`CardSummary`** (a card statement's header figures; `hdfc_card.summary(path)`, `icici_card_pdf.summary(path)`)
-
-| Field | Type | Meaning |
-|---|---|---|
-| `statement_date`, `due_date` | `date` | as printed |
-| `period_start`, `period_end` | `date \| None` | the billing period, where the layout prints it |
-| `total_due` | `Decimal` | negative when the statement prints a credit balance |
-| `minimum_due` | `Decimal` | |
-| `previous_balance`, `payments`, `purchases` | `Decimal` | the summary box; `payments` is positive |
-| `charges` | `Decimal \| None` | finance charges, where printed (HDFC) |
-| `cash_advances` | `Decimal \| None` | where printed (ICICI) |
-| `credit_limit`, `available_credit` | `Decimal` | |
-| `cash_limit`, `available_cash` | `Decimal \| None` | where printed |
-
-**`Deposit`** (a fixed deposit's terms; `shriram.deposits(path)`, `bajaj_fd.deposits(path)`)
-
-| Field | Type | Meaning |
-|---|---|---|
-| `deposit_no` | `str` | as printed |
-| `deposited`, `matures` | `date` | |
-| `amount`, `maturity_amount` | `Decimal` | deposit amount; amount payable at maturity |
-| `rate` | `Decimal \| None` | % p.a., where printed |
-| `tenure_months`, `tenure_days` | `int \| None` | where printed (days beyond the whole months, Bajaj only) |
-| `scheme` | `str` | as printed, e.g. `Cumulative` |
-| `interest_payout` | `str` | as printed, e.g. `Payable on Maturity`; `""` if not printed |
-| `nominee` | `str` | same convention as `Holding.nominee` |
-
-**`Trade`** (Zerodha tradebook row): `trade_id`, `date`, `symbol`, `isin`, `side` (`buy`/`sell`), `quantity`,
-`price`, `exchange`.
-
-## Privacy
-
-Everything runs locally. Parsers read only the file you pass them: no network, no config files, no environment
-variables. Parsers report what a file says and check it against itself; valuing holdings at today's prices, judging
-whether a deposit has matured and naming accounts are left to you.
-All test fixtures are synthetic, and CI runs a PII check over the tree and the full git history.
-
-## Your own parser
-
-Write a module with `parse(path)` (and optionally `meta(path)`) anywhere on your Python path, then use it by its
-dotted path: `adapter("importers", "mypkg.mybank")`. No fork or registration is needed. To contribute one, add the
-module, a synthetic fixture, a test and a runbook; see [docs/writing-an-adapter.md](https://github.com/vshikhar95/infinparse/blob/main/packages/indian-finance-parsers/docs/writing-an-adapter.md).
-[examples/sources.example.toml](https://github.com/vshikhar95/infinparse/blob/main/packages/indian-finance-parsers/examples/sources.example.toml) shows one way a pipeline can map files to parsers.
-
-## Scope
-
-Files only, including emails you save as files. This package does not fetch mail, log into banks, or store anything.
-Budgeting, ledgers and syncing to apps are left to the code that calls it.
-
-## Related projects
-
-[Beancount](https://github.com/beancount/beancount) users write importers on
-[beangulp](https://github.com/beancount/beangulp). Indian-bank importers for it include
-[dumbPy/beancount-importers-india](https://github.com/dumbPy/beancount-importers-india) (GPL-3.0) and
-[prabusw/beancount-importers-india](https://github.com/prabusw/beancount-importers-india) (AGPL-3.0), which cover
-banks and wallets this package doesn't yet. This package is the ledger-agnostic layer underneath: a Beancount importer
-can call these parsers from its `extract()`.
+- [icici_bank_pdf](docs/sources/icici_bank_pdf.md) (PDF)
+- [sbi_bank_pdf](docs/sources/sbi_bank_pdf.md) (PDF)
+- [zerodha_contract_note](docs/sources/zerodha_contract_note.md) (PDF)
+- [hdfc_card_alert](docs/sources/hdfc_card_alert.md) (HTML)
+- [icici_card_alert](docs/sources/icici_card_alert.md) (HTML)
+- [sbi_card_alert](docs/sources/sbi_card_alert.md) (HTML)
+- [sbi_bank_alert](docs/sources/sbi_bank_alert.md) (HTML)
 
 ## Licence
 

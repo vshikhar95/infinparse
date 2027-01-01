@@ -17,9 +17,11 @@ Equity segment, up to a year per file. Ranges may overlap; dedupe on `trade_id` 
 None.
 
 ## What you get
-`parse(path) -> list[Trade]`, one per executed trade, with `side` `buy` or `sell`, quantity, price and exchange.
+
+Order ID, auction, exchange, segment and series stay distinct. Order execution timestamps use exchange time. Blank ISIN stays unknown. Currency and client identity are not inferred from the filename.
+
+- **Trade** — `auction`, `currency`, `date`, `exchange`, `isin`, `order_id`, `order_time`, `price`, `quantity`, `segment`, `series`, `side`, `symbol`, `trade_id`
 
 ## Assumptions and quirks
-- Columns: `symbol, isin, trade_date, exchange, segment, series, trade_type, auction, quantity, price, trade_id,
-  order_id, order_execution_time`; dates are ISO.
-- A `trade_type` other than `buy`/`sell` raises `ValueError`.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

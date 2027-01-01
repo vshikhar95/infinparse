@@ -18,12 +18,14 @@ The purchase receipts. Pre-order confirmations carry no order details; the charg
 None.
 
 ## What you get
-`list[Purchase]` with one item: order number, date, items, and the total in INR. `payment` lists the cards used
-(masked) and `charged` is what they paid. ₹0 orders (for example PlayStation Plus monthly games) are kept with
-`kind="other"` and `raw_type="free (likely PS Plus)"`.
+
+Receipt order number, items, taxes, card payments, wallet and recurring terms remain distinct. A zero amount has no inferred subscription explanation.
+
+- **Adjustment** — `amount`, `kind`
+- **Identity** — `customer_id`, `holder_name`
+- **Payment** — `amount`, `card_brand`, `card_suffix`, `method`
+- **Purchase** — `adjustments`, `amount`, `currency`, `date`, `items`, `kind`, `order_id`, `payments`, `status`, `store`, `subtotal`, `wallet_balance`
 
 ## Assumptions and quirks
-- Two receipt layouts are handled (`Date Purchased:` and the older `Date and time of purchase:`), with dates
-  `dd/mm/yyyy`.
-- A subscription's recurring-fee note is not counted as an item.
-- A file that is not a receipt raises `ValueError`.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

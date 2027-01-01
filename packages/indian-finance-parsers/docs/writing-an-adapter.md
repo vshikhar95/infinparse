@@ -7,7 +7,7 @@ An adapter is one Python module that turns one kind of file into records from `i
 | Kind | Function | Returns |
 |---|---|---|
 | Statement importer | `parse(path)`, and optionally `meta(path) -> dict[str, str]` | `list[Txn]` |
-| Portfolio parser | `parse(path)` | `list[Holding]` |
+| Portfolio parser | `parse(path)` | `list[Holding] or list[Deposit]` |
 | Trade parser | `parse(path)` | `list[Trade]` |
 
 The folder an adapter lives in (`importers/`, `portfolio/`, `trades/`) decides which record it returns.
@@ -15,10 +15,7 @@ One module per document: one institution's one export (Zerodha's holdings sheet,
 modules). Extra keyword arguments are for what the file itself can't supply and the parser can't do without, such as
 a password the parsing library needs (`cas.parse(path, password=)`).
 
-Optional extras: when a document carries more than `parse()` returns (a card statement's header figures, a deposit
-receipt's terms), add a second entry point with its own record in `models.py`, for example `summary(path) -> CardSummary`
-or `deposits(path) -> list[Deposit]`. `parse(path)` and its result stay unchanged, so existing callers never see the
-extra; the same rules apply (report the document, check it against itself, errors name the file and field).
+Use statement(path) for typed header figures and identity(path) for printed owner information. A deposit reader returns list[Deposit] from parse(path). Constructor arguments are keyword-only. Preserve the printed precision of Decimal amounts, especially when they contribute to an external ID.
 
 Rules:
 - **Report the document, don't judge it.** Return what the file says. Checking the file against itself (totals,
@@ -28,7 +25,7 @@ Rules:
 - **Pure.** `parse()` and `meta()` read only the file they are given. No config files, environment variables,
   databases or network calls.
 - **Identifiers from the file, names from the caller.** Fill `account` (or `meta()` placeholders) with identifiers the
-  file prints: folio, client id, deposit number, card digits. Never invent an account name; leave `""` when the file
+  file prints: folio, client id, deposit number, card digits. Never invent an account name; leave `None` when the file
   has none.
 - **Reconcile or raise.** If the file carries totals or running balances, check the rows against them and raise
   `ValueError` when they disagree. A parser that silently drops a row is worse than one that fails.

@@ -1,18 +1,18 @@
 """SBI PPF: the YONO/netbanking transaction table, saved as a page whose table markup is escaped text.
 Columns: Date | Description | Amount(₹) | Balance(₹), newest first. The amount's sign is only an icon, so each row's
 sign comes from the balance change, and every row must chain.
-PPF interest is credited on 31 March and worded like a deposit, so 31 Mar credits get the note "PPF interest"
-for categorisation rules to match on. Not 1 Apr: deposits are commonly made that day."""
+Leave the first direction unknown without an opening balance. No date-based interest classification."""
+
 import html
+import itertools
 import re
 from datetime import datetime
 from decimal import Decimal
-from itertools import pairwise
 from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from indian_finance_parsers.models import Txn
+from indian_finance_parsers.models import Direction, Identity, Txn
 
 
 def _cells(row):
@@ -23,24 +23,54 @@ def _money(s):
     return Decimal(re.sub(r"[^\d.]", "", s))
 
 
-def parse(path) -> list[Txn]:
-    """Oldest first, with balance_after. The first row is taken as money in."""
-    page = html.unescape(Path(path).read_text(encoding="utf-8", errors="replace"))
-    cells = [c for c in (_cells(r) for r in BeautifulSoup(page, "html.parser").find_all("tr")) if len(c) == 4]
+def parse(path, *, opening_balance: Decimal | None = None) -> list[Txn]:
+    """Oldest first, with balance_after. Without an opening balance, the oldest amount has unknown direction."""
+    page = html.unescape(Path(path).read_text(encoding="utf-8"))
+    table = [_cells(r) for r in BeautifulSoup(page, "html.parser").find_all("tr")]
+    if any(c and re.match(r"^\d+[/-]", c[0]) and len(c) != 4 for c in table):
+        raise ValueError("unexpected PPF transaction columns")
+    cells = [c for c in table if len(c) == 4]
     raw = [(datetime.strptime(d, "%d/%m/%Y").date(), desc, _money(a), _money(b)) for d, desc, a, b in cells]
     if not raw:
         raise ValueError(f"{Path(path).name}: no PPF transaction rows found")
-    raw.reverse()  # page is newest first; the stable sort below then keeps same-day page order
-    raw.sort(key=lambda t: t[0])  # oldest first
-    signed = [raw[0]]
-    for row, ((_, _, _, prev), (d, desc, amount, bal)) in enumerate(pairwise(raw), start=2):
+    raw.reverse()
+    raw.sort(key=lambda t: t[0])  # oldest first, keeping same-day page order
+    first_day, description, first_amount, balance = raw[0]
+    signed_amount = None
+    if opening_balance is not None:
+        if abs(balance - opening_balance) != first_amount:
+            raise ValueError("PPF opening balance mismatch")
+        signed_amount = first_amount if balance >= opening_balance else -first_amount
+    signed = [(first_day, description, signed_amount, balance)]
+    for row, ((_, _, _, prev), (d, desc, amount, bal)) in enumerate(itertools.pairwise(raw), start=2):
         if abs(bal - prev) != amount:
             raise ValueError(f"{Path(path).name}: PPF balance doesn't chain at row {row} (oldest first)")
         signed.append((d, desc, amount if bal >= prev else -amount, bal))
-    return [Txn(date=d, amount=a, description=desc, balance_after=b,
-                notes="PPF interest" if a > 0 and (d.month, d.day) == (3, 31) else "")
-            for d, desc, a, b in signed]
+    return [
+        Txn(
+            date=d,
+            amount=a,
+            unsigned_amount=first_amount if a is None else None,
+            currency="INR" if "₹" in page else None,
+            narration=desc,
+            balance_after=b,
+            direction=Direction.CREDIT if a and a > 0 else Direction.DEBIT if a and a < 0 else None,
+        )
+        for d, desc, a, b in signed
+    ]
+
+
+def identity(path) -> Identity:
+    """The saved page holds only the transaction table: it prints no name, address or account number."""
+    return Identity()
 
 
 def meta(path):
     return {}
+
+
+def parse_with_report(path, **options):
+    """Read with structural diagnostics. Failed batches contain no records."""
+    from indian_finance_parsers._coverage import checked, ppf_table
+
+    return checked(parse, path, ppf_table, **options)

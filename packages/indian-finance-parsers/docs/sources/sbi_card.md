@@ -18,13 +18,13 @@ gapless history.
 None for the transaction-history download.
 
 ## What you get
-`list[Txn]` sorted by date (the PDF is newest first); − debit, + credit. `meta()` returns `{}`.
+
+Use memos() for zero-value memo lines. Unstructured text remains in narration. link_memos() suggests links separately. Candidate indexes do not establish a match.
+
+- **Identity** — `card_number`, `email`, `holder_name`, `phone`
+- **Statement** — `currency`, `period_end`, `period_start`
+- **Txn** — `amount`, `card_last4`, `currency`, `date`, `direction`, `narration`
 
 ## Assumptions and quirks
-- Columns sit at fixed x positions (Date | Description | Type | Amount). If SBI Card changes the layout, adjust
-  `DESC_X`, `TYPE_X` and `AMOUNT_X` in the module.
-- Wrapped descriptions spill above and below their row, so each fragment is assigned to the nearest dated row.
-- Zero-amount memo rows (for example notes about EMI instalments) are skipped.
-- A type other than `Debit` or `Credit` raises `ValueError`.
-- The transaction-history PDF prints no totals or balances, so the rows can't be reconciled against the file. A
-  dropped row can't be detected here; the bank's monthly statement is the stronger source if you need that.
+
+Each memo includes date, narration, printed_date, fx_amount, fx_currency, page, row and candidate indexes. Missing printed FX details are unknown.

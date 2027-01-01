@@ -9,5 +9,5 @@
  {"id": "ORD1000000004", "cart_id": "9000004", "date": null, "total": 100, "currency": "INR",
   "status": "DELIVERED", "payment": "UPI", "items": []},
  {"id": "ORD1000000005", "cart_id": "9000005", "date": "2024-03-05", "total": 300, "currency": "INR",
-  "status": "DELIVERED", "payment": "Card 4111 1111 1111 1111", "items": [{"name": "Test Juice", "qty": 3, "price": 300}]}
+  "status": "DELIVERED", "payment": "Card 4111 XXXX XXXX 1111", "items": [{"name": "Test Juice", "qty": 3, "price": 300}]}
 ]

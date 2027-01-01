@@ -7,9 +7,17 @@ totals where it can, and never goes online.
 | Package | What it parses | Install |
 |---|---|---|
 | [indian-finance-parsers](packages/indian-finance-parsers/) | Indian banks, credit cards, Zerodha, mutual-fund CAS, PPF, gold bonds, FDs | `pip install "indian-finance-parsers[all]"` |
-| [purchase-history-parsers](packages/purchase-history-parsers/) | Store purchase histories: Steam, Google Play, Humble Bundle, Amazon, PlayStation (any currency) | `pip install purchase-history-parsers` |
+| [purchase-history-parsers](packages/purchase-history-parsers/) | Store purchase histories: Steam, Google Play, Humble Bundle, Amazon, Blinkit, PlayStation and selected receipts | `pip install purchase-history-parsers` |
 
 Each package has its own README, runbooks for every source, and changelog. Install only what you need.
+
+## Collection and parsing
+
+[collectors/browser/](collectors/browser/) holds browser scripts. [packages/](packages/) holds offline Python readers. The downloaded file connects them. See the [capture contract](collectors/README.md) and [offline boundary tests](tests/test_collectors.py). Browser scripts stay outside both published Python packages.
+
+## Local release candidates
+
+The checkout targets indian-finance-parsers 0.3 and purchase-history-parsers 0.2. The install links above refer to published versions. Read the [migration guide](docs/typed-extraction.md) before changing a consumer. For development use the local workspace.
 
 ## Development
 

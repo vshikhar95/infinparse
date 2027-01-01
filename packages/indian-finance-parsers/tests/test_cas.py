@@ -9,15 +9,36 @@ from indian_finance_parsers.portfolio import cas
 
 CAS = {
     "statement_period": {"from_": "01-Jan-2020", "to": "20-Oct-2026"},
-    "folios": [{"amc": "Acme MF", "folio": "1234567/89", "schemes": [
-        {"scheme": "Acme Growth Fund - Direct Growth", "isin": "INF000X01011", "close": 10.5,
-         "nominees": ["TEST NOMINEE ONE", "TEST NOMINEE TWO"],
-         "valuation": {"date": "2026-10-20", "nav": 100.25, "value": 1052.63}, "transactions": []},
-        {"scheme": "Acme Liquid Fund", "isin": "INF000X01029", "close": 2,
-         "valuation": {"date": "2026-10-20", "nav": 50, "value": 100}, "transactions": []},
-        {"scheme": "Acme Old Fund", "isin": "INF000X01037", "close": 0,
-         "valuation": {"date": "2026-10-20", "nav": 10, "value": 0}, "transactions": []},
-    ]}],
+    "folios": [
+        {
+            "amc": "Acme MF",
+            "folio": "1234567/89",
+            "schemes": [
+                {
+                    "scheme": "Acme Growth Fund - Direct Growth",
+                    "isin": "INF000X01011",
+                    "close": 10.5,
+                    "nominees": ["TEST NOMINEE ONE", "TEST NOMINEE TWO"],
+                    "valuation": {"date": "2026-10-20", "nav": 100.25, "value": 1052.63},
+                    "transactions": [],
+                },
+                {
+                    "scheme": "Acme Liquid Fund",
+                    "isin": "INF000X01029",
+                    "close": 2,
+                    "valuation": {"date": "2026-10-20", "nav": 50, "value": 100},
+                    "transactions": [],
+                },
+                {
+                    "scheme": "Acme Old Fund",
+                    "isin": "INF000X01037",
+                    "close": 0,
+                    "valuation": {"date": "2026-10-20", "nav": 10, "value": 0},
+                    "transactions": [],
+                },
+            ],
+        }
+    ],
 }
 
 
@@ -58,6 +79,7 @@ def test_password_is_passed_to_casparser(seen, monkeypatch):
 def test_wrong_password_names_only_the_file(monkeypatch):
     def boom(path, password):
         raise IncorrectPasswordError(f"bad password for {path}")
+
     monkeypatch.setattr(casparser, "read_cas_pdf", boom)
     pdf = "/secret_dir/cas.pdf"  # a variable, so the traceback's source line doesn't contain the path
     with pytest.raises(ValueError, match="cas.pdf: wrong or missing password") as e:
@@ -66,11 +88,12 @@ def test_wrong_password_names_only_the_file(monkeypatch):
 
 
 def test_nominees_as_the_statement_prints_them(seen):
-    assert [r.nominee for r in cas.parse("cas.pdf")] == ["TEST NOMINEE ONE; TEST NOMINEE TWO", "", ""]
+    assert [r.nominees for r in cas.parse("cas.pdf")] == [("TEST NOMINEE ONE", "TEST NOMINEE TWO"), (), ()]
 
 
 def test_cost_as_the_statement_prints_it(monkeypatch):
     import copy
+
     data = copy.deepcopy(CAS)
     data["folios"][0]["schemes"][0]["valuation"]["cost"] = 900.50
     monkeypatch.setattr(casparser, "read_cas_pdf", lambda path, password: _Cas(data))

@@ -1,5 +1,9 @@
 """Parse Indian bank, card, broker and store statements into plain Python records."""
+
 from importlib import import_module
+
+from ._report import ExtractionReport as ExtractionReport
+from ._report import inspect_file as inspect_file
 
 
 def adapter(kind: str, name: str):
