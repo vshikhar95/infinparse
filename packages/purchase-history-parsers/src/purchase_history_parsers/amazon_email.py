@@ -73,8 +73,7 @@ def parse(path):
         for i, line_text in enumerate(lines)
         if line_text == "Order #" and i + 1 < len(lines) and ORDER_ID.match(lines[i + 1])
     ]
-    out = []
-    seen: dict[str, list[str]] = {}
+    seen: dict[str, Purchase] = {}
     for a, b in zip(starts, starts[1:] + [len(lines)], strict=True):
         block, oid = lines[a:b], lines[a + 1]
         if "Order Total:" in block:  # older layout
@@ -101,30 +100,26 @@ def parse(path):
             continue  # an id listed in the header, not an order block
         if total is None:
             raise ValueError(f"{name}: an order block has no readable total")
-        if oid in seen:
-            if seen[oid] != block:
-                raise ValueError("conflicting Amazon order details")
-            continue
-        seen[oid] = block
         reconcile(name, total, items, (), ())
-        out.append(
-            Purchase(
-                store="amazon",
-                order_id=oid,
-                sent_at=sent_at,
-                date=when,
-                items=items,
-                kind="purchase",
-                status=OrderStatus.COMPLETED,
-                amount=total,
-                currency="INR",
-            )
+        purchase = Purchase(
+            store="amazon",
+            order_id=oid,
+            sent_at=sent_at,
+            date=when,
+            items=items,
+            kind="purchase",
+            status=OrderStatus.COMPLETED,
+            amount=total,
+            currency="INR",
         )
+        if oid in seen and seen[oid] != purchase:
+            raise ValueError("conflicting Amazon order details")
+        seen[oid] = purchase
     if {lines[a + 1] for a in starts} - seen.keys():
         raise ValueError("order without readable detail")
     if not starts:
         raise ValueError(f"{name}: no order ids found; not an Amazon.in order confirmation?")
-    return out
+    return list(seen.values())
 
 
 def parse_with_report(path):

@@ -110,6 +110,8 @@ def test_amazon_duplicate_details(tmp_path):
     report = parser("amazon_email").parse_with_report
     path.write_text(header + detail * 2)
     assert len(report(path).records) == 1
+    path.write_text(header + detail * 2 + "<p>Thank you for shopping.</p>")
+    assert len(report(path).records) == 1
     for changed in (detail.replace("10.00", "11.00"), detail.replace("Sample", "Different")):
         path.write_text(header + detail + changed)
         result = report(path)
