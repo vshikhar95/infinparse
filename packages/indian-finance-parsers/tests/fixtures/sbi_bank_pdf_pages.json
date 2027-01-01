@@ -1,0 +1,16 @@
+[
+ ["TRANSACTION DETAILS", "Available Balance 5000.00", "TRANSACTION OVERVIEW",
+  "Date Transaction Reference Ref.No./Chq.No. Credit Debit Balance",
+  "Balance as on 01-09-26: 10000.00 null null null null",
+  "UPI/DR/000000000001/TESTMART /ICIC/testmart/1234",
+  "01-09-26 - 0 1000.00 9000.00",
+  "02-09-26 UPI/DR/000000000002/TESTCAFE/HDFC/cafe/UPI - 0 500.00 8500.00",
+  "02-09-26 ACHCr 0000TEST000000 TEST DIV 2025-26 - 50.00 0 8550.00",
+  "INVESTMENTS",
+  "Customer Care 1 of 2"],
+ ["Welcome TEST USER",
+  "Date Transaction Reference Ref.No./Chq.No. Credit Debit Balance",
+  "05-09-26 INTEREST CREDIT - 450.00 0 9000.00",
+  "Your Closing Balance on 30-09-26: 9000.00",
+  "*All dates are in DD-MM-YY format"]
+]

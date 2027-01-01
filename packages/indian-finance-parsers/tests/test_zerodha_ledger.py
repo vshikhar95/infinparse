@@ -20,7 +20,8 @@ def test_ledger(tmp_path):
     assert [(x.date, x.amount, x.description, x.balance_after) for x in t] == [
         (date(2026, 4, 2), D("500.00"), "Funds added", D("1500.00")),
         (date(2026, 4, 3), D("-300.25"), "Buy FAKECO", D("1199.75")),
-        (date(2026, 4, 4), D("10.25"), "Refund", D("1210.00"))]
+        (date(2026, 4, 4), D("10.25"), "Refund", D("1210.00")),
+    ]
     assert zerodha_ledger.meta(p) == {}
 
 
@@ -48,19 +49,23 @@ def test_ledger_rows_must_chain_from_the_opening_balance(tmp_path):
 
 def test_ledger_broken_balance_chain_raises(tmp_path):
     p = tmp_path / "ledger.csv"
-    p.write_text(LEDGER.replace("Buy FAKECO,2026-04-03,--,Book Voucher,300.25,,1199.75",
-                                "Buy FAKECO,2026-04-03,--,Book Voucher,300.25,,1100.00"))
+    p.write_text(
+        LEDGER.replace(
+            "Buy FAKECO,2026-04-03,--,Book Voucher,300.25,,1199.75",
+            "Buy FAKECO,2026-04-03,--,Book Voucher,300.25,,1100.00",
+        )
+    )
     with pytest.raises(ValueError, match="balance chain"):
         zerodha_ledger.parse(p)
 
 
-def test_voucher_type_goes_to_notes_when_present(tmp_path):
+def test_voucher_type_is_preserved_when_present(tmp_path):
     p = tmp_path / "ledger.csv"
     p.write_text(LEDGER.replace("Refund,2026-04-04,--,Bank Receipts", "Refund,2026-04-04,--,"))
-    assert [t.notes for t in zerodha_ledger.parse(p)] == ["Bank Receipts", "Book Voucher", ""]
+    assert [t.voucher_type for t in zerodha_ledger.parse(p)] == ["Bank Receipts", "Book Voucher", None]
 
 
-def test_notes_are_empty_without_a_voucher_type_column(tmp_path):
+def test_voucher_type_is_unknown_without_a_column(tmp_path):
     p = tmp_path / "ledger.csv"
     p.write_text("particulars,posting_date,debit,credit,net_balance\nOpening Balance,,,,10\nA,2026-04-02,,5,15\n")
-    assert [t.notes for t in zerodha_ledger.parse(p)] == [""]
+    assert [t.voucher_type for t in zerodha_ledger.parse(p)] == [None]

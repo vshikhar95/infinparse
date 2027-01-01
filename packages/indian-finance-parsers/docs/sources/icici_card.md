@@ -17,13 +17,13 @@ CSV, one statement period per file.
 None; the CSV is not encrypted.
 
 ## What you get
-`list[Txn]` sorted by date. `amount` is signed for the card account: − charge, + payment or refund. Each row's
-`notes` names the (masked) card in the section it came from, so add-on card spend is visible; `ref` is the row's `SerNo`. `meta()` returns
-`{"acct4": ...}`, the last 4 digits of the `Accountno:` line, an account number ICICI prints for the card.
+
+Accountno and Customer Name → identity. Statement Date → statement_date. SerNo → serial_no, never ref. Reward Point Header → reward_points. Intl.Amount → fx_amount with no currency column. A blank differs from 0.00. Sign column or signed amount determines direction. Section masks stay on their own rows.
+
+- **Identity** — `account_number`, `address`, `card_number`, `holder_name`
+- **Statement** — `currency`, `statement_date`
+- **Txn** — `amount`, `card_bin4`, `card_last4`, `card_mask`, `currency`, `date`, `direction`, `fx_amount`, `narration`, `reward_points`, `serial_no`
 
 ## Assumptions and quirks
-- Two known variants share one header: `dd/mm/yyyy` dates with a separate `CR` sign column, and `dd-Mon-yy` dates
-  with signed amounts. Both are handled.
-- Add-on cards appear as section lines holding a masked card number; rows below belong to that card.
-- Every transaction line must have exactly 7 fields; anything else raises `ValueError`.
-- The same rows also appear in the PDF statement (`icici_card_pdf`); if you load both, dedupe on date + amount.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

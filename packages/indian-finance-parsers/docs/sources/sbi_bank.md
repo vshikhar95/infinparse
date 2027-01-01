@@ -19,17 +19,12 @@ The Excel file is password-protected; the download screen states the convention.
 `indian_finance_parsers.decrypt.decrypted(path, password)` (in memory; nothing is written to disk).
 
 ## What you get
-`list[Txn]` oldest first, with `balance_after` on every row; + credit, − debit. `ref` is the `Ref No/Cheque No` cell,
-stripped (`""` when empty; it is filled on some rows only and mostly not repeated in the details). `meta()` returns
-`{}`.
+
+Details → narration. Ref No/Cheque No → ref. Wrapped details extend the preceding line. Check the running balances, summary totals and counts where printed. Older layouts without an explicit currency need account context.
+
+- **Identity** — `account_number`, `address`, `customer_id`, `holder_name`
+- **Txn** — `currency`, `direction`
 
 ## Assumptions and quirks
-- The header row is found by its `Date` and `Balance` cells, with columns `Date | Details | Ref No/Cheque No |
-  Debit | Credit | Balance`.
-- Several date formats are accepted (`dd/mm/yyyy`, `dd-mm-yyyy`, `dd Mon yyyy`, ISO).
-- Wrapped details (a row with only the Details cell) are appended to the previous row.
-- The parser counts dated rows and raises `ValueError` if any were skipped before the footer, and checks that every
-  running balance chains from the one before it.
-- When the export has its **Statement Summary** footer (Brought Forward, Dr/Cr Count, Total Debits/Credits, Closing
-  Balance), the rows must match it: totals, row counts, and the balances at both ends. That catches a dropped first or
-  last row, which the balance chain alone can't.
+
+Statement fields include statement_date, period_start, period_end, opening_balance, closing_balance, debit_count, credit_count, total_credits and total_debits. Transactions include date, amount, narration, ref and balance_after. Recognised identity labels include branch, branch_code, ifsc, nominee and ckycr.

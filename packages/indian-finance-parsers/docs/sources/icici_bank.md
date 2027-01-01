@@ -18,15 +18,13 @@ XLS format, any date range. For long histories, download several periods; keep e
 None; the XLS download is not encrypted.
 
 ## What you get
-`list[Txn]` oldest first, with `balance_after` on every row. `amount` is signed: + deposit, − withdrawal.
-`ref` is the `Cheque Number` cell (`""` when empty). `meta()` returns `{}`.
+
+S No. → serial_no. Value Date → value_date. Cheque Number → ref. Wrapped remarks join the preceding line. Rows are ordered using balances.
+
+- **Identity** — `account_number`
+- **Statement** — `currency`, `period_end`, `period_start`
+- **Txn** — `currency`, `direction`
 
 ## Assumptions and quirks
-- INR and English column headers: the header row is found by its `S No.` cell, and columns by name
-  (`Transaction Date`, `Transaction Remarks`, `Withdrawal Amount(INR)`, `Deposit Amount(INR)`, `Balance(INR)`).
-- Dates are `dd/mm/yyyy`.
-- Long remarks wrap onto a row that has only the remarks cell; it is appended to the previous row.
-- The export can be newest-first; it is reversed. Same-day rows printed out of order (a reversal before its
-  payment) are re-ordered by their running balance.
-- The parser counts numbered rows and raises `ValueError` if any were skipped, and checks that every running balance
-  chains from the one before it.
+
+Rows also supply serial_no, date, value_date, narration, amount, ref, ref_kind and balance_after. Balances determine the order of same-day rows.

@@ -1,12 +1,12 @@
-"""Sovereign Gold Bonds held in RBI/bank form (not demat): the RBI certificate PDF -> one Holding at cost
-(units in grams × issue price), with its maturity date. Revaluing at today's gold rate is the caller's job."""
+"""Sovereign Gold Bond certificate. Report issue price and consideration separately."""
+
 import re
 from datetime import datetime
 from decimal import Decimal
 
 import pdfplumber
 
-from indian_finance_parsers.models import Holding
+from indian_finance_parsers.models import Holding, Identity
 
 
 def _d(s):
@@ -14,14 +14,14 @@ def _d(s):
 
 
 def _nominees(text):
-    """Names under "Nominee Details" (rows: serial, then the name), "; "-joined; "" if the section or its rows are absent.
+    """Names under "Nominee Details" (rows: serial, then the name), as a tuple; () if the section or its rows are absent.
     The column header (the line holding "Nominee Name") is skipped; words it lists after "Nominee Name" are further
     one-word columns (relationship, share), so as many trailing words are dropped from each row."""
     lines = text.splitlines()
     start = next((i for i, ln in enumerate(lines) if ln.strip() == "Nominee Details"), None)
     if start is None:
-        return ""
-    rest, extra = lines[start + 1:], 0
+        return ()
+    rest, extra = lines[start + 1 :], 0
     if rest and "Nominee Name" in rest[0]:
         extra = len(rest[0].split("Nominee Name", 1)[1].split())
         rest = rest[1:]
@@ -32,7 +32,7 @@ def _nominees(text):
             break
         words = m[1].split()
         names.append(" ".join(words[:-extra] if extra and len(words) > extra else words))
-    return "; ".join(names)
+    return tuple(names)
 
 
 def holding_from_text(text) -> Holding:
@@ -43,12 +43,51 @@ def holding_from_text(text) -> Holding:
     if not (isin and settled and units and matures):
         raise ValueError("not an RBI SGB certificate (missing security code, dates or units)")
     grams, price = Decimal(units[1]), Decimal(units[2])
-    paid = re.search(r"Consideration Amount\s*[`₹]?\s*([\d,]+\.\d\d)", text)  # what was paid, as the certificate states it
-    return Holding(as_of=_d(settled[1]), source="sgb", account=isin[1], name=isin[2], isin=isin[1],
-                   units=grams, price=price, value=grams * price, matures=_d(matures[1]),
-                   nominee=_nominees(text), cost=Decimal(paid[1].replace(",", "")) if paid else None)
+    paid = re.search(
+        r"Consideration Amount\s*[`₹]?\s*([\d,]+\.\d\d)", text
+    )  # what was paid, as the certificate states it
+    return Holding(
+        as_of=_d(settled[1]),
+        source="sgb",
+        account=None,
+        kind="sovereign_gold_bond",
+        name=isin[2],
+        isin=isin[1],
+        units=grams,
+        price=price,
+        value=None,
+        matures=_d(matures[1]),
+        acquired=_d(settled[1]),
+        nominees=_nominees(text),
+        cost=Decimal(paid[1].replace(",", "")) if paid else None,
+    )
+
+
+def identity_from_text(text) -> Identity:
+    inv = re.search(r"Investor ID (\S+) - (\S.*?)\s*$", text, re.MULTILINE)
+    bank = re.search(r"Bank Account Number (\d+)", text)
+    return Identity(
+        customer_id=inv[1] if inv else None,
+        holder_name=inv[2] if inv else None,
+        account_number=bank[1] if bank else None,
+    )
+
+
+def _text(path) -> str:
+    with pdfplumber.open(path) as pdf:
+        return "\n".join(p.extract_text() or "" for p in pdf.pages)
 
 
 def parse(path) -> list[Holding]:
-    with pdfplumber.open(path) as pdf:
-        return [holding_from_text("\n".join(p.extract_text() or "" for p in pdf.pages))]
+    return [holding_from_text(_text(path))]
+
+
+def identity(path) -> Identity:
+    return identity_from_text(_text(path))
+
+
+def parse_with_report(path, **options):
+    """Read with structural diagnostics. Failed batches contain no records."""
+    from indian_finance_parsers._coverage import checked, pdf_pages
+
+    return checked(parse, path, pdf_pages, **options)

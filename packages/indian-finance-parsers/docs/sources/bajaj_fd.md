@@ -16,18 +16,12 @@ One receipt per deposit, for open and closed deposits alike.
 Some receipts are protected, with the convention stated in the email. Decrypt first if needed.
 
 ## What you get
-`parse(path) -> list[Holding]`: one holding per deposit, as the receipt states it: dated at the deposit date, valued at
-the deposit amount, `account`/`isin` = the deposit number, `matures` = the maturity date, `nominee` = the filled
-nominee slots `; `-joined (`""` when none are filled, `"NA"` when the receipt says none). The name carries the rate and
-the maturity amount. Whether a deposit has matured, and what it is worth today, is your judgement.
 
-`deposits(path) -> list[Deposit]` returns the terms as printed: rate, tenure in months, scheme (`Cumulative`),
-interest payout (as printed) and maturity amount.
+parse() returns deposit terms including printed interest and renewal information. Principal plus interest must agree with maturity. Empty nominee slots and duplicate amounts in words are omitted.
+
+- **Deposit** — `amount`, `cumulative`, `currency`, `deposit_no`, `deposited`, `first_interest_date`, `guardian_name`, `interest_amount`, `issuer`, `matures`, `maturity_amount`, `nominee_present`, `nominee_type`, `nominees`, `payout`, `payout_bank`, `payout_ifsc`, `rate`, `renewal_no`, `scheme`, `tds_waiver`, `tenure_days`, `tenure_months`
+- **Identity** — `account_number`, `address`, `customer_id`, `email`, `holder_name`, `pan`, `phone`
 
 ## Assumptions and quirks
-- Dates are `dd-mm-yyyy`; amounts are INR. The deposit period prints as `<months>M <days>D`; `tenure_months` and `tenure_days` carry both parts.
-- The deposit amount plus the interest amount must equal the maturity amount (within ₹1), the maturity must be after
-  the deposit date, and the maturity date must be the deposit date plus the tenure (months and days) within 3 days; otherwise `ValueError` names the file and
-  field, never amounts.
-- Text without `Bajaj Finance` and the `DEPOSIT NUMBER:` header, or without the deposit row, raises `ValueError`.
-- The interest payout line (`Interest Payment Frequency : <value>`) and the `Nominee n :` slots are optional.
+
+The labelled channel and manager_code fields are optional. Deposit amount in words is a duplicate representation.

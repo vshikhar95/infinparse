@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal as D
 
 import pytest
-from indian_finance_parsers.models import Trade
+from indian_finance_parsers.models import Side
 from indian_finance_parsers.trades import zerodha_tradebook
 
 TB_HDR = "symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time\n"
@@ -21,7 +21,17 @@ T3 = "TESTBANK,INE000X01029,2026-02-03,NSE,EQ,EQ,buy,false,3,200,333,902,2026-02
 
 def test_trades_parse(tmp_path):
     t = zerodha_tradebook.parse(_tradebook(tmp_path, "a.csv", [T1]))
-    assert t == [Trade("111", date(2025, 5, 2), "FAKECO", "INE000X01011", "buy", D(10), D("100.5"))]
+    [row] = t
+    assert (row.trade_id, row.date, row.symbol, row.isin, row.side, row.quantity, row.price) == (
+        "111",
+        date(2025, 5, 2),
+        "FAKECO",
+        "INE000X01011",
+        Side.BUY,
+        D(10),
+        D("100.5"),
+    )
+    assert (row.order_id, row.exchange, row.segment, row.auction) == ("900", "NSE", "EQ", False)
 
 
 def test_trades_reject_unknown_side(tmp_path):

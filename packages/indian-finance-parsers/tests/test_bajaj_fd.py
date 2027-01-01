@@ -1,4 +1,5 @@
 """Bajaj Finance FD receipts -> a Holding (parse) and a Deposit (deposits), as the receipt states them."""
+
 from datetime import date
 from decimal import Decimal as D
 
@@ -22,30 +23,44 @@ Nominee 3 :
 def test_deposit_terms_as_printed():
     d = bajaj_fd.deposit_from_text(RECEIPT)
     assert (d.deposit_no, d.deposited, d.amount, d.rate, d.tenure_months, d.matures, d.maturity_amount) == (
-        "1234567", date(2026, 1, 1), D("100000.00"), D("7.00"), 12, date(2027, 1, 1), D("107000.00"))
-    assert (d.scheme, d.interest_payout, d.nominee) == ("Cumulative", "OnMaturity", "TEST NOMINEE ONE; TEST NOMINEE TWO")
+        "1234567",
+        date(2026, 1, 1),
+        D("100000.00"),
+        D("7.00"),
+        12,
+        date(2027, 1, 1),
+        D("107000.00"),
+    )
+    assert (d.scheme, d.payout, d.nominees) == ("Cumulative", "OnMaturity", ("TEST NOMINEE ONE", "TEST NOMINEE TWO"))
 
 
-def test_holding_mirrors_shriram():
-    h = bajaj_fd.holding_from_text(RECEIPT)
-    assert (h.source, h.account, h.isin, h.as_of, h.units, h.price, h.value, h.matures, h.nominee) == (
-        "bajaj", "1234567", "1234567", date(2026, 1, 1), D(1), D("100000.00"), D("100000.00"), date(2027, 1, 1),
-        "TEST NOMINEE ONE; TEST NOMINEE TWO")
-    assert h.name == "Bajaj Finance FD 1234567 @ 7.00%, 107000.00 at maturity"
+def test_deposit_interest_is_explicit():
+    h = bajaj_fd.deposit_from_text(RECEIPT)
+    assert h.issuer == "Bajaj Finance Limited" and h.interest_amount == D(7000)
 
 
 def test_no_nominee_slots_filled_reads_empty():
-    assert bajaj_fd.deposit_from_text(RECEIPT.split("Nominee 1")[0]).nominee == ""
+    assert bajaj_fd.deposit_from_text(RECEIPT.split("Nominee 1")[0]).nominees == ()
 
 
 def test_not_a_bajaj_receipt_raises():
-    for text in ("some other pdf", RECEIPT.replace("Bajaj Finance", "Other"), RECEIPT.replace("DEPOSIT NUMBER", "NUMBER")):
+    for text in (
+        "some other pdf",
+        RECEIPT.replace("Bajaj Finance", "Other"),
+        RECEIPT.replace("DEPOSIT NUMBER", "NUMBER"),
+    ):
         with pytest.raises(ValueError, match="not a Bajaj Finance FD receipt"):
             bajaj_fd.deposit_from_text(text)
 
 
-@pytest.mark.parametrize("old,new,field", [("1,07,000.00", "1,09,000.00", "maturity_amount"), ("01-01-2027", "01-01-2025", "matures"),
-                                           ("12M", "36M", "tenure_months")])
+@pytest.mark.parametrize(
+    "old,new,field",
+    [
+        ("1,07,000.00", "1,09,000.00", "maturity_amount"),
+        ("01-01-2027", "01-01-2025", "matures"),
+        ("12M", "36M", "tenure_months"),
+    ],
+)
 def test_contradicting_receipt_raises_naming_file_and_field(old, new, field):
     with pytest.raises(ValueError, match=f"^r.pdf: {field}") as e:
         bajaj_fd.deposit_from_text(RECEIPT.replace(old, new), "r.pdf")
@@ -54,6 +69,7 @@ def test_contradicting_receipt_raises_naming_file_and_field(old, new, field):
 
 def test_parse_and_deposits_read_a_pdf_and_name_the_file(tmp_path):
     from fpdf import FPDF
+
     pdf = FPDF(unit="pt", format="A4")
     pdf.add_page()
     pdf.set_font("Helvetica", size=8)
@@ -61,7 +77,7 @@ def test_parse_and_deposits_read_a_pdf_and_name_the_file(tmp_path):
         pdf.text(10, 30 + 12 * i, line)
     p = tmp_path / "fd.pdf"
     pdf.output(str(p))
-    assert bajaj_fd.parse(p)[0].account == "1234567" and bajaj_fd.deposits(p)[0].tenure_months == 12
+    assert bajaj_fd.parse(p)[0].deposit_no == "1234567" and bajaj_fd.parse(p)[0].tenure_months == 12
     pdf = FPDF(unit="pt", format="A4")
     pdf.add_page()
     pdf.set_font("Helvetica", size=8)
@@ -74,9 +90,10 @@ def test_parse_and_deposits_read_a_pdf_and_name_the_file(tmp_path):
 
 def test_nominee_and_payout_mid_line_are_read():
     t = RECEIPT.replace("Nominee 1 :", "Bank Account Number : 00000000000 Nominee 1 :").replace(
-        "Interest Payment", "Branch: XX Interest Payment")
+        "Interest Payment", "Branch: XX Interest Payment"
+    )
     d = bajaj_fd.deposit_from_text(t)
-    assert (d.nominee, d.interest_payout) == ("TEST NOMINEE ONE; TEST NOMINEE TWO", "OnMaturity")
+    assert (d.nominees, d.payout) == (("TEST NOMINEE ONE", "TEST NOMINEE TWO"), "OnMaturity")
 
 
 def test_tenure_days_are_kept_and_checked():

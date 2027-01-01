@@ -6,7 +6,7 @@ prior-art). This file says what runs and why; the workflows in `.github/workflow
 ## Context
 
 - `infinparse` is a public uv workspace with two independently released packages, `indian-finance-parsers` and
-  `purchase-history-parsers`. It also holds browser userscripts (`exporters/*.user.js`) and a bash PII gate
+  `purchase-history-parsers`. It also holds browser userscripts (`collectors/browser/*.user.js`) and a bash PII gate
   (`scripts/pii_check.sh`).
 - There is one maintainer. Outside contributors send fork PRs.
 - The libraries parse personal financial files. Fixtures are synthetic, and real-file parity is checked only

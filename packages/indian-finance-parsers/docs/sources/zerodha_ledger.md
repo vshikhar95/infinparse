@@ -17,12 +17,12 @@ CSV, one date range per file (a financial year is a convenient unit). Files may 
 None.
 
 ## What you get
-`list[Txn]` with `balance_after`: + credit (funds added, sale proceeds), − debit. The opening and closing balance rows
-are not returned. `notes` carries the `voucher_type` (`Book Voucher`, `Journal Entry`, `Bank Receipts`, `Bank Payments`)
-when the column is present and non-empty. `meta()` returns `{}`.
+
+Opening and closing balance rows belong to statement(). Row particulars, voucher type, cost centre and running balance stay distinct. Client IDs in filenames are outside identity(). Currency requires account context.
+
+- **Statement** — `closing_balance`, `currency`, `opening_balance`
+- **Txn** — `amount`, `balance_after`, `booking_date`, `cost_center`, `currency`, `date`, `direction`, `narration`, `voucher_type`
 
 ## Assumptions and quirks
-- Columns: `particulars, posting_date, cost_center, voucher_type, debit, credit, net_balance`; dates are ISO.
-- The first row is `Opening Balance` (net balance only). The rows must chain from it, every row's balance from the
-  one before, and a trailing `Closing Balance` row (if present) must equal the last row's balance; otherwise
-  `ValueError` is raised.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

@@ -20,25 +20,13 @@ Protected; the statement email and ICICI's credit-card statement help page state
 `indian_finance_parsers.decrypt.decrypted(path, password)` (in memory; nothing is written to disk).
 
 ## What you get
-`list[Txn]` sorted by date; − charge, + credit (rows ending `CR`). `notes` names the add-on card for rows under an
-add-on section; `ref` is the row's `SerNo` (8 or more digits). `meta()` returns `{"product": ...}` from the filename, so each card product can map to its own account.
 
-Optional: `summary(path) -> CardSummary`, the statement's header figures: statement and due dates ("Month dd, yyyy"),
-total and minimum due, the summary row (previous balance, purchases, cash advances, payments), the four limits
-(credit limit, available credit, cash limit, available cash) and, when printed, the "Statement period". A figure
-followed by a separate `CR` word is a credit balance and comes back negative (previous balance and total due can
-both carry it). The summary row must give the total due: previous + purchases + cash advances − payments, within
-₹1. ICICI prints no finance-charges figure, so `charges` is `None` and the cash advances are in `cash_advances`.
-A missing figure, a row that doesn't add up, a minimum above the total, available above the limit or a due date
-before the statement date raises `ValueError` naming the file and field. `parse()` is unaffected.
+SerNo → serial_no. Card sections → card_mask. Foreign currency and points are separate. A foreign refund can leave an equal shortfall on both sides of the printed totals. The check permits at most 5% of foreign credits. Use statement() for printed limits, dates and totals.
+
+- **CardStatement** — `available_cash`, `available_credit`, `cash_advances`, `cash_limit`, `credit_limit`, `currency`, `due_date`, `minimum_due`, `payments`, `period_end`, `period_start`, `previous_balance`, `purchases`, `rewards_earned`, `statement_date`, `total_due`
+- **Identity** — `address`, `card_number`, `holder_name`
+- **Txn** — `amount`, `card_bin4`, `card_last4`, `card_mask`, `currency`, `date`, `direction`, `fx_amount`, `fx_currency`, `narration`, `reward_points`, `serial_no`
 
 ## Assumptions and quirks
-- Rows look like `dd/mm/yyyy <ref> <description> [reward points] [foreign amount + currency] <INR amount>[ CR]`.
-- Newer statements put an offers panel beside the table; the page is cropped to the table, starting at its
-  `Date SerNo.` header.
-- The rows are checked against the statement summary (purchases + cash advances, payments + credits) and raise
-  `ValueError` if they don't add up.
-- Known limit: a foreign-currency refund row prints net of the forex markup, while the summary counts the gross in
-  Payments/Credits and the markup in Purchases/Charges. Both sides are then short by the same amount, and that is
-  accepted only when it is at most 5% of the foreign-currency credit rows. A shortfall on one side only, or a larger
-  one, still raises `ValueError`.
+
+Header layout varies. Account hints in the original filename stay separate from printed identity. A credit balance can be negative.

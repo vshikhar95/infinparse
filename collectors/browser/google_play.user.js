@@ -41,7 +41,8 @@ function buildExport(pageText) {
   // (the signed-in account shows up in menus and footers); the parser reads only these lines.
   const lines = pageText.split("\n").map((l) => l.trim()).filter(Boolean);
   const start = lines.indexOf("Order history");
-  const kept = (start === -1 ? [] : lines.slice(start)).filter((l) => !l.includes("@"));
+  if (start < 0) throw new Error("Order history section not found");
+  const kept = lines.slice(start).filter((l) => !l.includes("@"));
   return `<!doctype html>\n<html><head><meta charset="utf-8"><title>Google Play order history</title></head><body>
 <p><strong>${BANNER}</strong></p>
 ${kept.map((l) => `<div>${escapeHtml(l)}</div>`).join("\n")}

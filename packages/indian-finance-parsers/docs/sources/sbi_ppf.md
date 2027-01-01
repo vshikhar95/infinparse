@@ -19,12 +19,12 @@ The full transaction list for the account, newest first as the page shows it.
 None.
 
 ## What you get
-- `importers/sbi_ppf.parse(path)` → `list[Txn]` oldest first, with `balance_after`. Credits on 31 March get the note
-  `"PPF interest"`, because interest is worded like a deposit. `meta()` returns `{}`.
-- `portfolio/sbi_ppf.parse(path)` → one `Holding` with the latest balance. The page prints no account number, so
-  `account` is `""` for you to name.
+
+Saved transaction page → postings with balances. Amount signs after the first row follow balance changes. The first direction cannot be verified from changes alone. No interest classification. The portfolio reader provides the last reported balance, without a made-up account or ISIN.
+
+- **Holding** — `account`, `as_of`, `kind`, `name`, `price`, `source`, `units`, `value`
+- **Txn** — `amount`, `balance_after`, `currency`, `date`, `direction`, `narration`
 
 ## Assumptions and quirks
-- Columns: `Date | Description | Amount(₹) | Balance(₹)`, dates `dd/mm/yyyy`.
-- The page shows a row's direction only as an icon, so the sign comes from the balance change. Every row must
-  chain, or `ValueError` is raised. The oldest row is taken as money in.
+
+The first unsigned_amount stays separate from amount. Supply a verified opening_balance to sign it. The helper verifies the difference against the first printed balance.

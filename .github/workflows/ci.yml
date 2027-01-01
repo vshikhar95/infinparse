@@ -92,7 +92,7 @@ jobs:
       - name: mypy
         run: uvx mypy@2.4.0
       - name: biome (exporters)
-        run: npx --yes @biomejs/biome@1.9.4 lint packages/purchase-history-parsers/exporters
+        run: npx --yes @biomejs/biome@1.9.4 lint collectors/browser
       - name: shellcheck
         run: shellcheck scripts/*.sh
       - name: actionlint

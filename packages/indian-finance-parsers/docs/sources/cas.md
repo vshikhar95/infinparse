@@ -18,12 +18,13 @@ The detailed statement, for the period you need (for example from the earliest d
 The password you choose when you request the statement. Pass it as `parse(path, password=...)`.
 
 ## What you get
-`parse(path, password=None) -> list[Holding]`: one holding per scheme, valued at the statement's valuation date, with
-`account` = the folio number `nominee` = the scheme's nominees as printed, and `cost` = the
-statement's cost value for the units held (`None` when the statement doesn't print one; some RTAs don't). A fully redeemed scheme is kept with units 0 and value 0, so a later snapshot shows the
-folio at zero. A wrong password raises `ValueError` naming only the file. casparser opens the encrypted PDF itself,
-so the password goes to `parse()` rather than through `decrypt`.
+
+read() exposes holdings and movements. Investor information is available via identity(). Values come from casparser output. Its lookup-enriched attributes are outside the printed-field guarantee. No clamping of nonpositive holdings.
+
+- **FundMovement** — `amount`, `balance_units`, `date`, `description`, `kind`, `nav`, `units`
+- **Holding** — `account`, `advisor`, `as_of`, `cost`, `fund_house`, `holder_name`, `isin`, `kind`, `kyc`, `name`, `nominees`, `pan_kyc`, `price`, `registrar_code`, `source`, `units`, `value`
+- **Identity** — `address`, `email`, `holder_name`, `pan`, `phone`
 
 ## Assumptions and quirks
-- casparser does the PDF reading; `holdings_from_cas(data)` converts its dict.
-- Values are in INR, as the statement reports them.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.

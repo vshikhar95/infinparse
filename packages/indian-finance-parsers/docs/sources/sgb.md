@@ -17,15 +17,12 @@ The RBI certificate. A bank's own copy of the same bond is not parsed.
 Usually none. If protected, follow the issuing bank's convention and decrypt first.
 
 ## What you get
-`parse(path) -> list[Holding]`: one holding at cost (units in grams × issue price), dated at settlement, named with
-the series, with `account`/`isin` = the security code and `matures` = the maturity date. Valuing it today is your
-job: RBI redeems at the IBJA 999 gold price (<https://ibjarates.com/>).
 
-`cost` is the certificate's Consideration Amount (what was paid; `None` if not printed), while `value` stays units ×
-issue price. `nominee` is the names under "Nominee Details" (rows: serial number, then the name; words the column header lists after "Nominee Name", such as a relationship or
-share, are not part of it), `; `-joined, or `""`
-when the certificate has no such section or rows.
+Security Code → isin. Units, issue price, consideration paid, settlement and maturity dates are distinct. Calculate units × price downstream. No account is inferred from the ISIN.
+
+- **Holding** — `account`, `acquired`, `as_of`, `cost`, `isin`, `kind`, `matures`, `name`, `nominees`, `price`, `source`, `units`, `value`
+- **Identity** — `account_number`, `customer_id`, `holder_name`
 
 ## Assumptions and quirks
-- Text labels such as `Security Code`, `Settlement Date`, `Number of Units`, `Issue Price` and `Maturity Date` must
-  be present, or `ValueError` is raised.
+
+Only the listed format is supported. A successful read without an independent count does not establish completeness.
