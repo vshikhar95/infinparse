@@ -137,3 +137,18 @@ def test_pr_text_from_the_environment_is_scanned(repo):
     env = {**__import__("os").environ, "PII_TEXT": "Fix parser\n\nmy statement for someone@gmail.com"}
     r = subprocess.run(["bash", str(SCRIPT)], cwd=repo, capture_output=True, text=True, env=env, check=False)
     assert r.returncode == 1 and "pr-text:3: email" in r.stdout and "someone" not in r.stdout
+
+
+def test_bot_trailer_outside_verified_commits_is_still_scanned(repo, monkeypatch):
+    trailer = "Signed-off-by: dependabot[bot] <support@github.com>"
+    commit(repo, "example.txt", "clean")
+    monkeypatch.setenv("PII_TEXT", trailer)
+    result = check(repo)
+    assert result.returncode == 1 and "pr-text:1: email" in result.stdout
+    monkeypatch.delenv("PII_TEXT")
+    git(repo, "commit", "--allow-empty", "-qm", "ordinary commit", "-m", trailer)
+    result = check(repo)
+    assert result.returncode == 1 and "history" in result.stdout and "email" in result.stdout
+    commit(repo, "example.txt", trailer)
+    result = check(repo)
+    assert result.returncode == 1 and "example.txt:1: email" in result.stdout

@@ -34,7 +34,15 @@ done < <(git log --all --numstat --format= | awk -F'\t' '$1 == "-" { print $3 }'
   { git grep -nI -e '' -- . || [ $? = 1 ]; } | sed -E 's/^([^:]*):([0-9]*):/\1:\2:\t/'
   # -m: also diff merge commits against each parent (catches PII added and later removed only via merges)
   git log -p -m --all --no-color | awk -v self="$self" '
-    /^commit [0-9a-f]{40}/ { c = substr($2, 1, 7); f = ""; next }
+    # GitHub verified the signatures and Dependabot app author (49699333) for
+    # these exact commits. Never trust the name, address or short hash alone.
+    BEGIN {
+      signed["c6ed7f6401d0c0bda424616a165f66b0a00e8056"] = 1
+      signed["6d469a2c54f53e239991dd9864ee7c37a0a90e48"] = 1
+      signed["42b4e2563a513bede060fa7957d87304eb15c531"] = 1
+    }
+    /^commit [0-9a-f]{40}/ { sha = $2; c = substr(sha, 1, 7); f = ""; next }
+    f == "" && (sha in signed) && $0 == "    Signed-off-by: dependabot[bot] <support@github.com>" { next }
     /^diff --git / { f = substr($4, 3); next }
     f !~ self { print "history " c " " f ":\t" $0 }'
   # PR title and body (CI passes them in PII_TEXT through env, never interpolated into the command line)

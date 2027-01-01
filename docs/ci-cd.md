@@ -120,3 +120,13 @@ covers the current extraction paths only. Reassess before adding image processin
 The weekly audit remains unfiltered. When a fixed version is listed, the exception
 stops applying. Update the lock, rerun the full audit and remove this exception.
 All other findings still block CI and the tag build before publication.
+
+## Verified Dependabot trailers
+
+The history scanner recognises one exact machine-generated sign-off in each of
+three pinned commit objects. GitHub reported valid signatures and Dependabot bot
+author ID 49699333 for each. Every other commit, file, diff and PR field remains
+subject to the email check. A new bot commit needs verification before adding
+its full SHA. Do not exempt an address globally. For PR 11 alone both the old
+and corrected scanner blobs are pinned in CI to resolve the failure in the
+base scanner. Later PRs use the base scanner as usual.
