@@ -107,3 +107,16 @@ environment's deployment rule (tags only, from this repo).
 - **A formatter check, coverage thresholds.** Churn without defect value.
 - **The middle Python versions (3.12, 3.13) in CI.** Pure Python; the floor and ceiling bracket them.
 - **OpenSSF Scorecard.** Revisit after the first release.
+
+## Temporary Pillow exception for the release candidates
+
+CI and the tag build run `scripts/audit_release.sh`. It allows only
+[GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+while the advisory has no published fix. Pillow 13.0.0 is installed through pdfplumber,
+the optional pikepdf dependency and the fpdf2 test dependency. The affected ImageMath
+integer divide and modulo operations are not used by the readers. This assessment
+covers the current extraction paths only. Reassess before adding image processing.
+
+The weekly audit remains unfiltered. When a fixed version is listed, the exception
+stops applying. Update the lock, rerun the full audit and remove this exception.
+All other findings still block CI and the tag build before publication.

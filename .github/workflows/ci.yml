@@ -150,7 +150,7 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
-      - run: uv audit --locked --preview-features audit-command
+      - run: bash scripts/audit_release.sh
 
   dependency-review:
     if: github.event_name == 'pull_request'

@@ -39,6 +39,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           python-version: "3.11"
           enable-cache: false
+      - run: bash scripts/audit_release.sh
       - run: uv sync --locked
       - run: uv run pytest -q -W error
       - name: build only this package, check its files and version
