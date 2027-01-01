@@ -184,7 +184,7 @@ def sheet_table(path, issues, *, bank):
     return "rows_and_columns_checked", count, 0
 
 
-def pdf_pages(path, issues, *, password=None, candidates=None):
+def pdf_pages(path, issues, *, password=None, candidates=None, opening_row=None):
     import pdfplumber
 
     with pdfplumber.open(path, password=password) as pdf:
@@ -195,6 +195,9 @@ def pdf_pages(path, issues, *, password=None, candidates=None):
                     if re.match(r"^\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", value) and re.search(
                         r"\d[\d,]*\.\d{2}(?!\d)", value
                     ):
+                        if opening_row and not candidates and opening_row.fullmatch(value.strip()):
+                            opening_row = None  # only one B/F can precede the first posting
+                            continue
                         candidates.append((n, line))
             if not text:
                 issues.append(Finding("unreadable_page", page=n))
@@ -241,12 +244,12 @@ def holdings_sheet(path, issues):
         book.close()
 
 
-def statement_pdf(reader, path, *, memo_count=None, **options):
+def statement_pdf(reader, path, *, memo_count=None, opening_row=None, **options):
     """A lower bound from visually dated money lines, independent of each table parser."""
     from functools import partial
 
     candidates: list[tuple[int, int]] = []
-    result = checked(reader, path, partial(pdf_pages, candidates=candidates), **options)
+    result = checked(reader, path, partial(pdf_pages, candidates=candidates, opening_row=opening_row), **options)
     accounted = len(result.records) + (memo_count() if memo_count else 0)
     if result.records and len(candidates) > accounted:
         return ReadResult((), "failed", (Finding("excess_dated_lines"),), result.pages, len(candidates))

@@ -82,7 +82,11 @@ def parse(path):
     sub, tax, wallet = (re.search(p + RS, t) for p in ("Subtotal: ", r"\bTax: ", r"Current Wallet Amount\*?: "))
     amount = _money(total[1])
     adjustments = (Adjustment(kind="tax", amount=_money(tax[1])),) if tax else ()
-    reconcile(Path(path).name, amount, items, adjustments, payments)
+    # The receipt may list just the card share of a mixed wallet/card purchase.
+    # The printed wallet balance is not the amount spent from it.
+    if sum(p.amount for p in payments if p.amount is not None) > amount:
+        raise ValueError("card contribution exceeds receipt total")
+    reconcile(Path(path).name, amount, items, adjustments, ())
     return [
         Purchase(
             store="playstation",

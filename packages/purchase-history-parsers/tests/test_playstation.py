@@ -51,3 +51,17 @@ def test_older_receipt_layout_parses_date_and_items():
         "Fake Studio Tool (Game)",
         "other",
     )
+
+
+def test_mixed_funding_receipt_keeps_only_printed_contribution(tmp_path):
+    import pytest
+
+    path = tmp_path / "receipt.html"
+    text = (FIX / "paid_card.html").read_text().replace("Amount*: Rs 0", "Amount*: Rs 77")
+    path.write_text(text.replace("1111: Rs 999", "1111: Rs 499"))
+    (purchase,) = playstation.parse_with_report(path).records
+    assert purchase.amount == D(999) and purchase.wallet_balance == D(77)
+    assert [p.amount for p in purchase.payments] == [D(499)]
+    path.write_text(text.replace("1111: Rs 999", "1111: Rs 1200"))
+    with pytest.raises(ValueError, match="exceeds"):
+        playstation.parse(path)

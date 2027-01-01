@@ -224,4 +224,5 @@ def parse_with_report(path, **options):
     """Read with structural diagnostics. Failed batches contain no records."""
     from indian_finance_parsers._coverage import statement_pdf
 
-    return statement_pdf(parse, path, **options)
+    opening = re.compile(r"\d{2}-\d{2}-\d{4}\s+B/F\s+[-\d,]+\.\d{2}")
+    return statement_pdf(parse, path, opening_row=opening, **options)

@@ -76,3 +76,19 @@ def test_labelled_identity():
         None,
     )
     assert rows() and P.labelled_identity("no labels") == P.labelled_identity("")
+
+
+def test_report_distinguishes_opening_from_missing_postings(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    lines = ["01-01-2030 B/F 10,000.00"] + ["03-01-2030 Example 100.00"] * 4
+    page = SimpleNamespace(extract_text=lambda: "\n".join(lines), close=lambda: None)
+    monkeypatch.setattr(P.pdfplumber, "open", lambda *a, **kw: nullcontext(SimpleNamespace(pages=[page])))
+    monkeypatch.setattr(P, "_read_file", lambda _: (None, rows()))
+    result = P.parse_with_report("example.pdf")
+    assert result.coverage == "page_text_checked" and list(result.records) == rows()
+    lines.append("03-01-2030 Example 200.00")
+    assert P.parse_with_report("example.pdf").issues[0].code == "excess_dated_lines"
+    lines.pop(0)
+    assert P.parse_with_report("example.pdf").coverage == "failed"
