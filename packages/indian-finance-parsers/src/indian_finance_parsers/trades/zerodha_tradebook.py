@@ -2,14 +2,13 @@
 it prints no brokerage or net rate. order_execution_time is exchange time, so it is stamped IST."""
 
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from indian_finance_parsers.models import Identity, Side, Trade
 
-IST = ZoneInfo("Asia/Kolkata")
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
 AUCTION = {"true": True, "false": False}
 
 

@@ -77,3 +77,26 @@ def test_email(tmp_path, name, body):
     assert row.items[0].name == "Sample" and [row] == read(path)
     path.write_text("unknown layout")
     assert inspect_file(read, path).outcome == "rejected"
+
+
+def test_receipt_identity(tmp_path):
+    path = tmp_path / "sample.html"
+    for ref in ("GPA.1111", "GPA.2222"):
+        path.write_text(
+            f"<p>Order number: {ref}</p><p>Order date: 1 Jan 2026 9:00:00 AM IST</p>"
+            "<p>Item Price Sample (Deluxe) ₹10.00</p><p>Total: ₹10.00</p>"
+        )
+        [row] = parser("google_play_email").parse_with_report(path).records
+        assert row.order_id == ref and row.items[0].name == "Sample (Deluxe)"
+
+
+def test_repeated_amazon_marker(tmp_path):
+    path = tmp_path / "order.html"
+    text = ("<!-- Date: Thu, 01 Jan 2026 10:00:00 +0530 | Subject: Example -->"
+            + "<p>Order #</p><p>123-1234567-1234567</p>" * 2
+            + "<p>Sample</p><p>Quantity: 1</p><p>₹10.00</p><p>Total</p><p>₹10.00</p>")
+    path.write_text(text)
+    report = parser("amazon_email").parse_with_report
+    assert len(report(path).records) == 1
+    path.write_text(text + "<p>Order #</p>")
+    assert report(path).coverage == "failed"

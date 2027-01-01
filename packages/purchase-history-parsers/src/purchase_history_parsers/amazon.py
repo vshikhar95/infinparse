@@ -107,6 +107,7 @@ def _order(rows):
             ("gift_recipient", "Gift Recipient Contact"),
         )
     }
+    totals = sums("Total Amount")
     card = CARD.fullmatch(pay)
     return Purchase(
         store="amazon",
@@ -115,7 +116,7 @@ def _order(rows):
         placed_at=placed,
         kind="purchase" if live else "other",
         status=OrderStatus.COMPLETED if live else OrderStatus.CANCELLED,
-        amount=sum((_amt(r["Total Amount"]) for r in live), Decimal(0)) if live else None,
+        amount=sum(totals, Decimal(0)) if live and len(totals) == len(live) else None,
         currency=first["Currency"],
         subtotal=sum(sums("Shipment Item Subtotal"), Decimal(0)) if sums("Shipment Item Subtotal") else None,
         service=first["Website"] or None,
@@ -147,6 +148,8 @@ def _digital(rows):
     for oid, rs in groups.items():
         if any(r["Order Status"] != "SUCCESS" for r in rs):
             raise ValueError("Digital Content Orders.csv: unknown Order Status")
+        if len({r["Price Currency Code"] for r in rs}) != 1:
+            raise ValueError("mixed digital order currencies")
         first = rs[0]
         placed = datetime.fromisoformat(first["Order Date"])
         if placed.tzinfo is None:
@@ -184,12 +187,9 @@ def parse(path):
             raise ValueError("duplicate Amazon order file")
         orders, refunds, digital = _rows(z, ORDERS), _rows(z, REFUNDS), _rows(z, DIGITAL)
     groups: dict[str, list] = {}
-    order_ids: list[str] = []  # order ids in the order their first non-cancelled row appears
     for r in orders:
         groups.setdefault(r["Order ID"], []).append(r)
-        if r["Order ID"] not in order_ids:
-            order_ids.append(r["Order ID"])
-    by_id = {oid: p for oid in order_ids if (p := _order(groups[oid]))}
+    by_id = {oid: _order(rows) for oid, rows in groups.items()}
     out: list[Purchase] = list(by_id.values())
     seen: Counter[tuple[str, str]] = Counter()
     for r in refunds:

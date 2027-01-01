@@ -68,11 +68,17 @@ def inventory(path, source, issues):
         start = lines.index("Order history") + 1
         return "record_count_checked", sum(line.startswith("₹") for line in lines[start:])
     if source == "amazon_email":
-        from .amazon_email import _Text
+        from .amazon_email import ORDER_ID, _Text
 
         body = _Text()
         body.feed(text)
-        return "receipt_markers_checked", body.lines.count("Order #")
+        ids = set()
+        for pos, line in enumerate(body.lines):
+            if line == "Order #":
+                if pos + 1 >= len(body.lines) or not ORDER_ID.fullmatch(body.lines[pos + 1]):
+                    raise ValueError("invalid Amazon order marker")
+                ids.add(body.lines[pos + 1])
+        return "receipt_markers_checked", len(ids)
     patterns = {
         "steam_email": r"Invoice:\s*\d+",
         "google_play_email": r"Order number:\s*[A-Z]{3,4}\.",

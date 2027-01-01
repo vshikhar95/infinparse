@@ -87,15 +87,16 @@ def decode_order(order, index, issues):
                     totals.add(money(amount))
             elif fields["title"].lower().startswith("paid via ") and payment is None and len(fields) == 1:
                 payment = fields["title"][9:].strip()
-            elif fields["title"].lower().startswith("order placed") and placed is None:
-                placed = fields["subtitle2"]
+            elif fields["title"].lower().startswith("order placed"):
+                if day := printed_day(fields["subtitle2"]):
+                    dates.add(day)
+                placed = placed or fields["subtitle2"]
             else:
                 issues.append(Finding("unknown_widget", index, pos))
         except (ValueError, KeyError, TypeError):
             issues.append(Finding("invalid_widget", index, pos, blocking=True))
-    for text in (subtitle, placed or ""):
-        if day := printed_day(text):
-            dates.add(day)
+    if day := printed_day(subtitle):
+        dates.add(day)
     if len(totals) > 1 or len(dates) > 1:
         issues.append(Finding("conflicting_values", index, blocking=True))
     total = next(iter(totals), None)

@@ -42,3 +42,10 @@ def test_unknown_type_raises():
     words = [dict(w, text="Refund") if w["text"] == "Debit" else w for w in WORDS]
     with pytest.raises(ValueError, match="unexpected type"):
         sbi.rows_from_words(words)
+
+
+def test_unknown_currency_stays_unlinked():
+    from types import SimpleNamespace
+
+    memo = SimpleNamespace(fx_currency="CAD", fx_amount=D(10), candidates=[0])
+    assert sbi.link_memos([SimpleNamespace(amount=D(-600))], [memo]) == ({}, [0])

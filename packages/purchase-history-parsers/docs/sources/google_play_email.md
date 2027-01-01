@@ -17,7 +17,7 @@ No password parameter.
 
 ## What you get
 
-The printed store number stays in store_ref. The key follows the history convention. Preserve original title alongside parsed components, timestamp, renewal, payment and included tax. One item per supported receipt.
+The printed receipt number is both `order_id` and `store_ref`. Rebuild older email imports before combining versions. Review matches with history exports before summing both sources. Identical same-day purchases can have distinct receipt numbers. Only an explicit (App: ...) label separates an app from the title. Preserve original title alongside parsed components, timestamp, renewal, payment and included tax. One item per supported receipt.
 
 - **Adjustment** — `amount`, `kind`, `label`
 - **Identity** — `email`
