@@ -1,6 +1,6 @@
 # Moving to typed extraction
 
-Use the packages independently. Both require Python 3.11+ and Pydantic 2.10+. Each adapter reads local inputs only. Original documents remain the authority. Keep them outside version control and retain the old environment through a successful replay.
+Use the packages independently. Both require Python 3.11.5+ and Pydantic 2.10+. Each adapter reads local inputs only. Original documents remain the authority. Keep them outside version control and retain the old environment through a successful replay.
 
 ## First run
 
